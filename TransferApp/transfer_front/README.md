@@ -423,8 +423,12 @@ docs: atualização de documentação
 
 ## 📄 Licença
 
-Este projeto está sob a licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
+Este projeto está sob licença. Veja o arquivo `LICENSE` principal para mais detalhes.
 
 ---
+<img width="1362" height="906" alt="image" src="https://github.com/user-attachments/assets/d69cf361-63d2-41eb-b64c-4b97bf720b20" />
+<img width="1347" height="958" alt="image" src="https://github.com/user-attachments/assets/0c3ade1a-3573-4754-a417-5170d8c8e76a" />
+<img width="1488" height="947" alt="image" src="https://github.com/user-attachments/assets/c2a2f783-6929-4ff3-86a1-56ef0508ea0c" />
+
 
 **Desenvolvido por Matheus Vieira usando Vue 3 + TypeScript**
