@@ -1,0 +1,19 @@
+# ATransfer
+
+Este repositório contém um sistema completo para transferência de valores financeiras, dividido em dois projetos principais:
+
+## Backend (transfer)
+
+Projeto desenvolvido em Java utilizando Spring Boot. Responsável por gerenciar autenticação, regras de negócio, transferências e comunicação com o banco de dados.
+
+- Localização: `transfer/`
+
+## Frontend (transfer_front)
+
+Interface web desenvolvida em Vue.js para interação dos usuários. Permite login, agendamento e visualização de transferências.
+
+- Localização: `transfer_front/`
+
+---
+
+Este repositório destina-se ao estudo, experimentação e desenvolvimento de funcionalidades relacionadas à transferência financeira. Para detalhes técnicos sobre cada módulo, consulte os arquivos `README.md` nas respectivas pastas.
