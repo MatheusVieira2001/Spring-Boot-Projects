@@ -398,29 +398,6 @@ location / {
 }
 ```
 
-## 🤝 Contribuição
-
-### Padrões de Código
-- **TypeScript**: Tipagem obrigatória
-- **Vue 3 Composition API**: Uso do `<script setup>`
-- **ESLint**: Linting automático
-- **Prettier**: Formatação consistente
-
-### Estrutura de Commits
-```
-feat: nova funcionalidade
-fix: correção de bug
-style: mudanças de estilo
-refactor: refatoração de código
-docs: atualização de documentação
-```
-
-### Processo de Contribuição
-1. Fork do repositório
-2. Criação de branch para feature
-3. Desenvolvimento com testes
-4. Pull request com descrição detalhada
-
 ## 📄 Licença
 
 Este projeto está sob licença. Veja o arquivo `LICENSE` principal para mais detalhes.
@@ -432,3 +409,4 @@ Este projeto está sob licença. Veja o arquivo `LICENSE` principal para mais de
 
 
 **Desenvolvido por Matheus Vieira usando Vue 3 + TypeScript**
+
