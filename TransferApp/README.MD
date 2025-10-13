@@ -52,7 +52,7 @@ Caso não exista taxa aplicável para o intervalo informado, o sistema deve exib
 
 ## 📘 Finalidade
 
-Este repositório tem fins educacionais e de experimentação, explorando conceitos de:
+Este repositório tem fins técnicos, educacionais e de experimentação, explorando conceitos como:
 - Integração entre Spring Boot + Vue.js;
 - Autenticação e segurança com JWT;
 - Manipulação de datas e regras de negócio;
