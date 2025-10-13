@@ -48,6 +48,7 @@ Obs: O endpoint `/login` é interno/redirecionado e não aparece na documentaç�
    ```
 4. Acesse:
    - Aplicação: `http://localhost:8180/`
+      User: 1, Pass: 123456
    - Swagger: `http://localhost:8180/swagger-ui.html`
 
 ---
@@ -91,3 +92,4 @@ Obs: O endpoint `/login` é interno/redirecionado e não aparece na documentaç�
 ## Observações
 - Recomenda-se testar autenticação via Swagger usando um JWT válido.
 - Para ambiente produtivo, adaptar configs de banco, segurança e origem via properties/profiles.
+
