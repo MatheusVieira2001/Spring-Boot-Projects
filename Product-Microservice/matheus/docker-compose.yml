@@ -1,0 +1,213 @@
+x-delivery-app: &delivery-app
+  build:
+    context: .
+    dockerfile: Dockerfile
+    args:
+      VITE_STOREFRONT_URL: ${STOREFRONT_PUBLIC_URL:-http://localhost:8081/}
+      VITE_ADMIN_URL: ${ADMIN_PUBLIC_URL:-http://localhost:8082/}
+      VITE_INTERNAL_URL: ${INTERNAL_PUBLIC_URL:-http://localhost:8083/}
+
+x-docker-logging: &docker-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-delivery}
+      POSTGRES_USER: ${POSTGRES_USER:-delivery}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-delivery}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - delivery-data:/var/lib/postgresql/data
+    networks:
+      - storefront-data
+      - admin-data
+      - internal-data
+    logging: *docker-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - storefront-data
+      - admin-data
+      - internal-data
+    logging: *docker-logging
+
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-delivery}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-replace-with-a-long-random-rabbitmq-password}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - event-bus
+    volumes:
+      - delivery-events:/var/lib/rabbitmq
+    logging: *docker-logging
+
+  storefront:
+    <<: *delivery-app
+    image: forno-brasa:local
+    environment:
+      SPRING_PROFILES_ACTIVE: storefront
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-delivery}
+      DATABASE_USERNAME: ${POSTGRES_USER:-delivery}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-delivery}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-delivery}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-replace-with-a-long-random-rabbitmq-password}
+      PORT: 8080
+      MEDIA_DIRECTORY: /app/media
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-INFO}
+      SECURITY_LOG_LEVEL: ${SECURITY_LOG_LEVEL:-WARN}
+      HIBERNATE_SQL_LOG_LEVEL: ${HIBERNATE_SQL_LOG_LEVEL:-WARN}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8081}:8080"
+    volumes:
+      - delivery-images:/app/media:ro
+    networks:
+      - storefront-data
+      - storefront-network
+      - event-bus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/menu"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      admin:
+        condition: service_healthy
+    logging: *docker-logging
+
+  admin:
+    <<: *delivery-app
+    image: forno-brasa:local
+    environment:
+      SPRING_PROFILES_ACTIVE: admin
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-delivery}
+      DATABASE_USERNAME: ${POSTGRES_USER:-delivery}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-delivery}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-delivery}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-replace-with-a-long-random-rabbitmq-password}
+      DELIVERY_EVENTS_QUEUE: delivery.admin.events
+      DELIVERY_ADMIN_USERNAME: ${DELIVERY_ADMIN_USERNAME:-admin}
+      DELIVERY_ADMIN_PASSWORD: ${DELIVERY_ADMIN_PASSWORD:-}
+      PORT: 8080
+      MEDIA_DIRECTORY: /app/media
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-INFO}
+      SECURITY_LOG_LEVEL: ${SECURITY_LOG_LEVEL:-WARN}
+      HIBERNATE_SQL_LOG_LEVEL: ${HIBERNATE_SQL_LOG_LEVEL:-WARN}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${ADMIN_PORT:-8082}:8080"
+    volumes:
+      - delivery-images:/app/media:rw
+    networks:
+      - admin-data
+      - admin-network
+      - event-bus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/csrf"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    logging: *docker-logging
+
+  internal:
+    <<: *delivery-app
+    image: forno-brasa:local
+    environment:
+      SPRING_PROFILES_ACTIVE: internal
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-delivery}
+      DATABASE_USERNAME: ${POSTGRES_USER:-delivery}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-delivery}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-delivery}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-replace-with-a-long-random-rabbitmq-password}
+      DELIVERY_EVENTS_QUEUE: delivery.internal.events
+      PORT: 8080
+      MEDIA_DIRECTORY: /app/media
+      APP_LOG_LEVEL: ${APP_LOG_LEVEL:-INFO}
+      SECURITY_LOG_LEVEL: ${SECURITY_LOG_LEVEL:-WARN}
+      HIBERNATE_SQL_LOG_LEVEL: ${HIBERNATE_SQL_LOG_LEVEL:-WARN}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${INTERNAL_PORT:-8083}:8080"
+    volumes:
+      - delivery-images:/app/media:ro
+    networks:
+      - internal-data
+      - internal-network
+      - event-bus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/csrf"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      admin:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    logging: *docker-logging
+
+volumes:
+  delivery-data:
+  delivery-events:
+  delivery-images:
+
+networks:
+  storefront-data:
+    internal: true
+  admin-data:
+    internal: true
+  internal-data:
+    internal: true
+  event-bus:
+    internal: true
+  storefront-network:
+  admin-network:
+  internal-network:
